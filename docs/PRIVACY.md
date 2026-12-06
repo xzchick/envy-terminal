@@ -13,6 +13,8 @@ The repository contains program code, synthetic fixtures, diagrams, and generic 
 | Account name and service website | Local account metadata |
 | CourtListener token, when activated | CourtListener's API for requested records |
 
+In deep mode, the model's reasoning is kept with the conversation like its answers. ENVY doesn't display it, but it is sent back to the local model in later turns and included when you save or export the chat.
+
 Default storage: `~/Library/Application Support/ENVY Terminal/data/` on macOS, `%LOCALAPPDATA%\ENVY Terminal\data\` on Windows, and `${XDG_DATA_HOME:-~/.local/share}/envy-terminal/data/` on Linux. On macOS and Linux, directories are mode 700 and app-created JSON/index files are mode 600; on Windows, an explicit NTFS ACL grants access only to the current user, `SYSTEM`, and `BUILTIN\Administrators`. These local files are not separately encrypted by ENVY. Your OS, backups, exports, and Terminal state can retain data. Deletion here does not guarantee removal from backups.
 
 Use `/offline` to disable ENVY web tools. This setting does not disable the computer's networking, other programs, or a separate model server's cloud configuration. The included launcher sets local-only options for a server it starts. A pre-existing server must be configured separately.

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="400" viewBox="0 0 1000 400" role="img" aria-labelledby="title description">
   <title id="title">What ENVY Terminal does</title>
-  <desc id="description">Fast + Deep: Qwen3 8B for everyday answers, optional Fable for long work. (/fast  /deep); Explicit memory: Saved chats and preferences, only when you ask. (/remember); Local library: Index PDF, TXT, MD and CSV, then search page by page. (/library-find); Cited research: Web search and page reads with source IDs you can open. (/search  /read); Evidence checks: Claim tables, court records, and citation audits. (/check  /audit); Private by default: Loopback-only Ollama, no cloud, secrets in the OS keychain. (/offline)</desc>
+  <desc id="description">Fast + Deep: Qwen4 35B-A3B in both modes: quick answers, or think first. (/fast  /deep); Explicit memory: Saved chats and preferences, only when you ask. (/remember); Local library: Index PDF, TXT, MD and CSV, then search page by page. (/library-find); Cited research: Web search and page reads with source IDs you can open. (/search  /read); Evidence checks: Claim tables, court records, and citation audits. (/check  /audit); Private by default: Loopback-only Ollama, no cloud, secrets in the OS keychain. (/offline)</desc>
   <defs>
     <linearGradient id="edge"><stop stop-color="#ff3db4" stop-opacity=".55"/><stop offset=".5" stop-color="#ac8cff" stop-opacity=".2"/><stop offset="1" stop-color="#35e8ff" stop-opacity=".65"/></linearGradient>
     <linearGradient id="neon"><stop stop-color="#ff3db4"/><stop offset="1" stop-color="#35e8ff"/></linearGradient>
@@ -19,8 +19,8 @@
       <circle cx="72" cy="72" r="22" fill="#ff3db4" fill-opacity=".12"/>
       <g transform="translate(60.0 60) scale(1.000)" fill="none" stroke="#ff3db4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></g>
       <text x="108" y="79" font-size="20" font-weight="700" fill="#f2f4ff" font-family="Arial, Helvetica, sans-serif">Fast + Deep</text>
-      <text x="54" y="122" font-size="15" fill="#b9c3df" font-family="Arial, Helvetica, sans-serif">Qwen3 8B for everyday answers,</text>
-      <text x="54" y="143" font-size="15" fill="#b9c3df" font-family="Arial, Helvetica, sans-serif">optional Fable for long work.</text>
+      <text x="54" y="122" font-size="15" fill="#b9c3df" font-family="Arial, Helvetica, sans-serif">Qwen4 35B-A3B in both modes:</text>
+      <text x="54" y="143" font-size="15" fill="#b9c3df" font-family="Arial, Helvetica, sans-serif">quick answers, or think first.</text>
       <text x="54" y="172" font-size="13.5" fill="#ff3db4" font-family="Menlo, Consolas, 'Courier New', monospace">/fast  /deep</text>
       <rect class="sh" x="30" y="30" width="300" height="3" rx="1.5" fill="#ff3db4" opacity=".0"/>
     </g>

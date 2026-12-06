@@ -24,6 +24,3 @@ envy = "envy_terminal.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/envy_terminal"]
-
-[dependency-groups]
-dev = ["huggingface-hub>=0.30,<2"]

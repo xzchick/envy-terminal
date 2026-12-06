@@ -31,13 +31,15 @@ curl --noproxy '*' --max-time 10 -fsS http://127.0.0.1:11435/api/tags
 
 The normal Ollama desktop service may use port 11434. ENVY's launcher uses 11435 to avoid replacing that service. Read the support-directory log if startup fails. Check the address in `ENVY_OLLAMA_URL` rather than repeatedly starting more servers.
 
-## “Model not found” or a raw GGUF cannot call tools
+## “Model not found” or “Ollama … is too old”
 
-Run setup for the fast model. For Fable, use `scripts/install_fable.py` and a compatible Ollama version. The original direct registry-name route failed for the chosen filename; downloading a pinned GGUF, checking its checksum, and importing with explicit renderer/parser settings was reproducible. Model names and file names are not interchangeable.
+Run setup. It checks that ENVY's Ollama server is 0.40.21 or newer, then downloads `qwen4:35b-a3b`. If you set `ENVY_FAST_MODEL` or `ENVY_DEEP_MODEL`, pull that model yourself. Model names and file names are not interchangeable.
+
+If setup still reports an older version after you update Ollama, an older server is still running on port 11435. Check with `curl --noproxy '*' -fsS http://127.0.0.1:11435/api/version`. Updating the Ollama app does not update an `ollama serve` process that is already running. Stop that process, or restart your computer, then run setup again.
 
 ## Slow first answer
 
-The model may be loading into memory. Subsequent requests can reuse it for 30 minutes. `/fast` reduces model size; `/deep` favors the larger Fable model. Search requests, PDF extraction, OCR, long history, and memory pressure add latency. A larger model is not automatically the best everyday setting.
+The model may be loading into memory. Subsequent requests can reuse it for 30 minutes. `/fast` skips thinking, so answers start sooner; `/deep` thinks first. By default both modes use the same model, so switching does not reload it. Search requests, PDF extraction, OCR, long history, and memory pressure add latency.
 
 ## Missing PDF text
 
@@ -47,9 +49,9 @@ Install Apple's command-line tools and rerun setup to build the OCR helper. OCR 
 
 A 403 is access denied; 429 commonly means rate limiting. Report the failure. Use official manual access or attach a downloaded document. Do not treat a search snippet as proof that the underlying page was read. `/account-use courtlistener` needs a valid token and permitted API access; a PACER password is not a CourtListener API token.
 
-## Tokens and “uncensored” claims
+## Tokens and model limits
 
-Tokens are text-processing units, not necessarily charges. Local models still have a finite context window. A refusal-reduced model can still refuse, misunderstand, hallucinate, or lack capabilities. Configuration cannot grant access to sealed records, private accounts, or every website.
+Tokens are text-processing units, not necessarily charges. Local models still have a finite context window. Any local model can refuse, misunderstand, hallucinate, or lack capabilities, with or without thinking. Configuration cannot grant access to sealed records, private accounts, or every website.
 
 ## Package imports fail in a synced folder
 

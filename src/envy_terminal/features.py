@@ -31,7 +31,30 @@ def credential_store_label():
 
 ROOT = Path(os.environ.get('ENVY_DATA_DIR', str(default_support_dir()/'data')))
 OCR_HELPER = Path(os.environ.get('ENVY_OCR', str(default_support_dir()/('envy-ocr.exe' if os.name=='nt' else 'envy-ocr'))))
-FAST_MODEL = os.environ.get('ENVY_FAST_MODEL','qwen3:8b')
+# One model serves both modes by default; /fast turns thinking off and /deep turns it on.
+DEFAULT_MODEL = 'qwen4:35b-a3b'
+MODEL_NAMES = {DEFAULT_MODEL:'Qwen4 35B-A3B'}
+FAST_MODEL = os.environ.get('ENVY_FAST_MODEL') or DEFAULT_MODEL
+DEEP_MODEL = os.environ.get('ENVY_DEEP_MODEL') or DEFAULT_MODEL
+THINK = {'fast':False,'deep':True}
+MIN_OLLAMA = (0,40,21)  # first Ollama release that can pull qwen4 (v0.40.21 release notes)
+
+def mode_model(mode):return FAST_MODEL if mode=='fast' else DEEP_MODEL
+
+def mode_label(mode):
+    """'Fast · Qwen4 35B-A3B · thinking off'; an override shows its raw model name."""
+    model=mode_model(mode)
+    return ('Fast' if mode=='fast' else 'Deep')+' · '+MODEL_NAMES.get(model,model)+' · thinking '+('on' if THINK.get(mode) else 'off')
+
+def parse_version(text):
+    """'0.40.21' -> (0,40,21,1). A pre-release such as '0.40.22-rc0' ends in 0, so it sorts before its release."""
+    m=re.fullmatch(r'v?(\d+)\.(\d+)(?:\.(\d+))?(-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?',str(text or '').strip())
+    return (int(m[1]),int(m[2]),int(m[3] or 0),0 if m[4] else 1) if m else None
+
+def ollama_version_ok(text):
+    version=parse_version(text)
+    return version is not None and version>=MIN_OLLAMA+(1,)
+
 RESERVED_NAMES = {'CON','PRN','AUX','NUL'}|{f'COM{i}' for i in range(1,10)}|{f'LPT{i}' for i in range(1,10)}
 
 @functools.lru_cache(maxsize=1)
@@ -451,7 +474,7 @@ class Credentials:
         self.backend().delete_password('local.envyterminal.'+service,entry['account'])
         records=self.metadata();records.pop(service,None);write_json(self.path,records)
 
-FEATURE_HELP='''/fast or /deep           Choose quick Qwen or detailed Fable (saved preference)
+FEATURE_HELP='''/fast or /deep           Thinking off (quicker) or on (more careful); saved preference
 /chats                    List saved chats
 /chat-save <name>         Save/update this chat locally
 /chat-load <name>         Resume a saved chat (current unsaved chat is replaced)
@@ -478,7 +501,7 @@ def handle(app,q,prompt,console,user_path):
     def confirm(text):return prompt.prompt(text+' [y/N] ').strip().lower()=='y'
     if q in ('/fast','/deep'):
         app.mode=q[1:];store.preferences['mode']=app.mode;store.configure()
-        show('Mode: '+('Fast · Qwen 8B' if app.mode=='fast' else 'Deep · Fable 27B')+'. Switching models may take a moment.');return True
+        show('Mode: '+mode_label(app.mode)+('.' if FAST_MODEL==DEEP_MODEL else '. Switching models may take a moment.'));return True
     if q=='/chats':show('\n'.join(store.chats()) or 'No saved chats.');return True
     if q.startswith('/chat-save '):
         label=q[11:].strip()

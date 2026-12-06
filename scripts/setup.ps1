@@ -18,15 +18,16 @@ try {
             throw 'Install Ollama first: https://ollama.com/download/windows'
         }
         & "$PSScriptRoot\start.ps1" -ServeOnly
+        uv run --locked --no-editable envy --check-ollama
+        if ($LASTEXITCODE -ne 0) { throw 'Ollama check failed; see the message above.' }
         if (-not $SkipModels -and $env:ENVY_SKIP_PULL -ne '1') {
-            Write-Host 'Downloading the fast model (~5.2 GB), or reusing an existing local copy...'
+            Write-Host 'Downloading qwen4:35b-a3b for /fast and /deep (about 37 GB; keep about 40 GB free), or reusing an existing local copy...'
             $env:OLLAMA_HOST = '127.0.0.1:11435'
-            ollama pull qwen3:8b
+            ollama pull qwen4:35b-a3b
             if ($LASTEXITCODE -ne 0) { throw 'ollama pull failed.' }
         }
     }
     Write-Host "`nReady. Start with: powershell -ExecutionPolicy Bypass -File scripts\start.ps1"
-    Write-Host 'Optional Fable install: uv run --no-editable python scripts/install_fable.py'
 } finally {
     Pop-Location
 }

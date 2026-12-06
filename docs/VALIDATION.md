@@ -5,12 +5,11 @@ Release preparation checked:
 - Clean Python 3.12 environment created from the locked dependency set.
 - Regular-wheel installation and Terminal launcher startup on Apple Silicon macOS.
 - Native Swift OCR helper compiled successfully.
-- Eleven automated tests covering save/load/delete, private file permissions, path-name validation, preference changes, Keychain metadata isolation (mocked backend), offline library retrieval, bounded page ranges, citation auditing, private-address rejection, embedded-credential rejection, and the PACER separation.
-- Live fast-model test: searched the fictional Project Juniper document offline and returned the proposed date with a source reference, distinguishing a proposal from proof of occurrence.
+- 33 automated tests covering save/load/delete, private file permissions, path-name validation, preference changes, Keychain metadata isolation (mocked backend), offline library retrieval, bounded page ranges, citation auditing, private-address rejection, embedded-credential rejection, the PACER separation, and, with Ollama mocked, the fast/deep request settings, mode labels, the Ollama version check and model error messages.
+- Live test with the previous fast model (`qwen3:8b`, v0.1.0): searched the fictional Project Juniper document offline and returned the proposed date with a source reference, distinguishing a proposal from proof of occurrence. This has not yet been repeated with `qwen4:35b-a3b`.
+- Live check of the Qwen4 change with Ollama 0.40.21 on Apple Silicon: `envy --check-ollama` passed, and one short offline chat ran in each mode. Fast mode returned no thinking text. Deep mode showed one `Thinking…` line and kept its reasoning in the chat history. The model stayed loaded at a 65,536-token context, using about 25 GB of memory.
 - Public-package scan and manual review of staged files, including exclusion of runtime data and machine-specific paths.
 - Visual review of the synthetic terminal illustration, hero, and architecture diagram.
-
-The public package builds on a locally tested Fable import and research client. The large Fable file was not downloaded again solely for this release. The helper pins the previously verified revision and checksum; future upstream availability and runtime compatibility may change.
 
 No real account credentials are fixtures. The release tests do not log into PACER or CourtListener, perform paid queries, or verify a specific person's account. The Keychain backend is available on the test platform; credential isolation is covered with a mocked backend rather than a published secret.
 

@@ -7,13 +7,13 @@ Run `sh scripts/start.sh` (macOS and Linux) or `powershell -ExecutionPolicy Bypa
 | Command | Meaning |
 |---|---|
 | `/help` | Show built-in help |
-| `/fast` | Select Qwen3 8B by default; remember mode locally |
-| `/deep` | Select the separately installed Fable model; remember mode locally |
+| `/fast` | Answer with thinking off (the default); remember mode locally |
+| `/deep` | Think before answering; remember mode locally |
 | `/new` | Start a fresh chat/source ledger; retain preferences and session account connection |
 | `/quit`, `/exit`, `/bye` | Exit without automatically saving the conversation |
 | Ctrl+C | Interrupt a request and return to the prompt |
 
-Ordinary text is a chat request. The selected model may use research tools when appropriate. Different models have different strengths and refusal behavior. No browser UI is required for chat.
+Ordinary text is a chat request. The model may use research tools when appropriate. Both modes use Qwen4 35B-A3B by default; deep mode thinks before answering and shows a `Thinking…` line instead of the reasoning. No browser UI is required for chat.
 
 ## Saved chats and preferences
 

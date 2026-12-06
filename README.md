@@ -30,7 +30,7 @@ Fast answers, searchable documents and research with sources you can check yours
 <a name="features"></a>
 <img src="docs/assets/readme/section-features.svg" width="100%" alt="What it does" />
 
-<img src="docs/assets/readme/features.svg" width="100%" alt="Fast and deep models, explicit memory, a local document library, cited research, evidence checks, private by default" />
+<img src="docs/assets/readme/features.svg" width="100%" alt="Fast and deep modes, explicit memory, a local document library, cited research, evidence checks, private by default" />
 
 ENVY talks to a model running on **your own computer** through [Ollama](https://ollama.com). It runs its own Ollama service on `127.0.0.1:11435`, a loopback-only address, with cloud models turned off, so your chats and documents never leave the machine for inference. When you want it to, it can search the public web and read pages, and it keeps a numbered list of every source it used so you can check each one.
 
@@ -50,7 +50,7 @@ ENVY talks to a model running on **your own computer** through [Ollama](https://
 
 | Feature | macOS | Windows | Linux |
 |---|:---:|:---:|:---:|
-| Chat with fast and deep models | ✅ | ✅ | ✅ |
+| Chat in fast and deep mode | ✅ | ✅ | ✅ |
 | Saved chats, preferences and exports | ✅ | ✅ | ✅ |
 | Library search (PDF, TXT, MD, CSV) | ✅ | ✅ | ✅ |
 | OCR for scanned PDFs | ✅ Apple Vision | — | — |
@@ -73,15 +73,15 @@ On Windows and Linux, text-based PDFs work normally. Pages with no text layer, s
 | **OS version** | macOS 14 Sonoma or newer | Windows 10 22H2 or Windows 11 | A current x86_64 or arm64 distribution |
 | **Processor** | Apple Silicon (M1 or newer) recommended | 64-bit x86 | 64-bit x86 or ARM |
 | **Graphics** | Metal, built in | NVIDIA or AMD speeds things up; the CPU also works | NVIDIA or AMD speeds things up; the CPU also works |
-| **Memory** | 16 GB+ for fast mode · 64 GB+ for Fable | same | same |
-| **Free disk** | ~6 GB for fast mode · ~65 GB extra for Fable | same | same |
+| **Memory** | 48 GB+ (64 GB+ is comfortable) | same | same |
+| **Free disk** | ~40 GB: the model is a ~37 GB download, and both modes share it | same | same |
 | **Shell** | Terminal (zsh or bash) | PowerShell 5.1 or 7 ([Windows Terminal](https://aka.ms/terminal) recommended) | Any POSIX shell (sh, bash, zsh) |
-| **Install first** | Ollama, uv, Git | Ollama, uv, Git | Ollama, uv, Git, curl |
+| **Install first** | Ollama 0.40.21 or newer, uv, Git | Ollama 0.40.21 or newer, uv, Git | Ollama 0.40.21 or newer, uv, Git, curl |
 | **Optional** | Xcode Command Line Tools (adds scanned-PDF OCR) | — | A Secret Service keyring (needed only to save account tokens) |
 | **Python** | Nothing to install: uv downloads Python 3.12 | same | same |
 
 > [!NOTE]
-> The memory figures are starting points, not guarantees. Long documents, a large context and other open apps all use more memory.
+> The memory figures are starting points, not guarantees. Long documents, a large context and other open apps all use more memory. On a smaller machine, use a smaller Ollama model instead, such as `qwen3:8b` (see [Configure](#configure)).
 
 <a name="install"></a>
 <img src="docs/assets/readme/section-install.svg" width="100%" alt="Install" />
@@ -201,7 +201,8 @@ Everything else in ENVY works without a keyring.
 - Creates a private `.venv` from the locked dependency list, using Python 3.12 managed by uv.
 - Creates your owner-only data folder (see [Your data](#your-data)).
 - Starts, or reuses, Ollama on `127.0.0.1:11435` with `OLLAMA_NO_CLOUD=1`. It never replaces the Ollama service you may already run on port 11434.
-- Downloads the fast model `qwen3:8b` (about 5.2 GB), or reuses a copy you already have.
+- Checks that this Ollama is version 0.40.21 or newer, and stops if it is older.
+- Downloads `qwen4:35b-a3b` (about 37 GB), or reuses a copy you already have. `/fast` and `/deep` both use it.
 - **macOS only:** builds the on-device `envy-ocr` helper with Apple Vision when the Xcode Command Line Tools are installed.
 
 You don't need administrator access, apart from the Linux package installs above.
@@ -216,6 +217,8 @@ uv --version
 ollama --version
 ```
 
+`ollama --version` must report 0.40.21 or newer. If setup still finds an older version after you update, an older Ollama server is still running on port 11435. Stop that `ollama serve` process, or restart your computer, then run setup again.
+
 ### Prebuilt bundles
 
 The [v0.1.0 release](https://github.com/xzchick/envy-terminal/releases/latest) has standalone bundles that don't need Python or uv; you install only Ollama. Download them from **Releases**:
@@ -229,6 +232,9 @@ The [v0.1.0 release](https://github.com/xzchick/envy-terminal/releases/latest) h
 | `sbom.cdx.json` | CycloneDX SBOM: every package inside the release |
 | `SHA256SUMS.txt` | Checksums for every file above |
 | `SHA256SUMS.txt.sigstore.json` | Sigstore signature for `SHA256SUMS.txt` |
+
+> [!NOTE]
+> The v0.1.0 bundles predate the switch to Qwen4. Their setup downloads `qwen3:8b`, and their `/deep` expects a separately imported model. To use Qwen4 now, install from source as shown above.
 
 <details>
 <summary><b>Verify and run a bundle</b></summary>
@@ -272,30 +278,23 @@ powershell -ExecutionPolicy Bypass -File .\start-envy.ps1
 </details>
 
 <a name="deep-mode"></a>
-<img src="docs/assets/readme/section-fable.svg" width="100%" alt="Deep mode: the optional Fable model" />
+<img src="docs/assets/readme/section-deep.svg" width="100%" alt="Deep mode: Qwen4 with thinking on" />
 
-`/fast` uses Qwen3 8B, which is small and quick. `/deep` switches to **Fable**, a larger third-party model (Qwen3.8 27B, Q8_0) for longer, more detailed work. Fable is optional and installed separately. Read the [publisher's model card](https://huggingface.co/DavidAU/Qwen3.8-27B-TWIN-TURBO-Fable-Cold-Fusion-709-ULTRA-HERETIC-Uncensored-NM-DAU-NEO-MTP-GGUF) first for its license and limitations.
+`/fast` and `/deep` both use **Qwen4 35B-A3B** (`qwen4:35b-a3b`), an open model from Alibaba's Qwen team under the Apache-2.0 license. It is a mixture-of-experts model with 35B parameters, of which about 3B are active for each token. Read the [model card](https://huggingface.co/Qwen/Qwen4-35B-A3B) for its limits.
 
-**macOS and Linux**
+| Mode | Thinking | Best for |
+|---|---|---|
+| `/fast` (default) | Off: the answer starts right away | Everyday questions and writing |
+| `/deep` | On: the model reasons first, then answers | Harder questions and multi-step research |
 
-```sh
-sh scripts/start.sh --serve-only
-uv run --no-editable python scripts/install_fable.py
-```
+In deep mode, ENVY shows a dim `Thinking…` line while the model reasons, not the reasoning itself. Each mode uses the sampling settings the model card recommends for it.
 
-**Windows PowerShell**
+By default, both modes use the same model with the same context size, so switching modes doesn't reload it. Your choice is remembered. Deep answers take longer, and the reasoning uses part of the context.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\start.ps1 -ServeOnly
-uv run --no-editable python scripts/install_fable.py
-```
-
-The installer asks before it downloads anything. It pins one model revision, checks its SHA-256 and imports it into Ollama as `envy-fable`. The download is about **29.8 GB**; leave about **65 GB** free, because Hugging Face and Ollama may each keep a copy. It needs no Hugging Face token.
-
-Type `/deep` in ENVY to use it and `/fast` to switch back. The first answer after a switch is slower while the model loads.
+Fable, the optional deep model in earlier versions, is retired; if you imported it, `ENVY_DEEP_MODEL=envy-fable` still uses it.
 
 > [!IMPORTANT]
-> Fable is refusal-reduced, but it can still refuse, misunderstand or get facts wrong. Neither mode offers unlimited context.
+> Thinking makes answers more careful, not infallible. The model can still misunderstand or get facts wrong, so check the sources. Neither mode offers unlimited context.
 
 <a name="commands"></a>
 <img src="docs/assets/readme/section-commands.svg" width="100%" alt="Command guide" />
@@ -307,8 +306,8 @@ Type commands at the `You ›` prompt. Anything that isn't a command goes to the
 | Command | What it does |
 |---|---|
 | `/help` | Shows the built-in help |
-| `/fast` | Switches to Qwen3 8B, the default; your choice is remembered |
-| `/deep` | Switches to the installed Fable model; your choice is remembered |
+| `/fast` | Turns thinking off for quicker answers, the default; your choice is remembered |
+| `/deep` | Turns thinking on for harder questions; your choice is remembered |
 | `/new` | Starts a fresh chat and source list, keeping your preferences and account session |
 | `/quit` · `/exit` · `/bye` | Exits without saving the conversation |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Stops the current request and returns to the prompt |
@@ -411,8 +410,9 @@ All settings are optional. The `.env.example` file lists them, but ENVY doesn't 
 | Variable | Default | What it sets |
 |---|---|---|
 | `ENVY_OLLAMA_URL` | `http://127.0.0.1:11435` | The Ollama address; loopback addresses only |
-| `ENVY_FAST_MODEL` | `qwen3:8b` | The model `/fast` uses |
-| `ENVY_DEEP_MODEL` | `envy-fable` | The model `/deep` uses |
+| `ENVY_FAST_MODEL` | `qwen4:35b-a3b` | The model `/fast` uses, with thinking off |
+| `ENVY_DEEP_MODEL` | `qwen4:35b-a3b` | The model `/deep` uses, with thinking on; a model that can't think answers without it |
+| `ENVY_NUM_CTX` | `65536` | The context size in tokens, shared by both modes; a larger one uses more memory |
 | `ENVY_DATA_DIR` | your OS data folder + `/data` | Where chats, preferences and the index are stored |
 | `ENVY_OCR` | the built `envy-ocr` helper | The path to an OCR helper |
 | `ENVY_SKIP_PULL=1` | off | Makes setup skip the model download |
@@ -433,6 +433,28 @@ $env:ENVY_OLLAMA_URL = 'http://127.0.0.1:11434'
 uv run --locked --no-editable envy
 ```
 
+**Example: use a smaller model on a smaller machine.** Qwen4 35B-A3B needs about 48 GB of memory. To use a smaller Ollama model instead, such as `qwen3:8b`, point both modes at it, skip the large download and pull the smaller model yourself:
+
+**macOS and Linux**
+
+```sh
+export ENVY_FAST_MODEL=qwen3:8b ENVY_DEEP_MODEL=qwen3:8b
+ENVY_SKIP_PULL=1 sh scripts/setup.sh
+OLLAMA_HOST=127.0.0.1:11435 ollama pull qwen3:8b
+sh scripts/start.sh
+```
+
+**Windows PowerShell**
+
+```powershell
+$env:ENVY_FAST_MODEL = 'qwen3:8b'; $env:ENVY_DEEP_MODEL = 'qwen3:8b'
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -SkipModels
+$env:OLLAMA_HOST = '127.0.0.1:11435'; ollama pull qwen3:8b
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1
+```
+
+Set the two variables again, or add them to your shell profile, each time you start ENVY. The mode line then shows the model you chose.
+
 ### Update
 
 ```sh
@@ -445,7 +467,7 @@ uv sync --locked --no-editable
 1. In ENVY, run `/account-remove courtlistener` and `/account-remove pacer` to delete saved credentials.
 2. Delete the `envy-terminal` folder, which includes `.venv`.
 3. Delete your data folder (see [Your data](#your-data)), along with any exports you saved.
-4. Models are shared with other Ollama apps, so remove them yourself if you no longer need them: `ollama rm envy-fable` and `ollama rm qwen3:8b`.
+4. Models may be shared with other Ollama apps, so remove them yourself only if nothing else uses them. Start ENVY's Ollama (`sh scripts/start.sh --serve-only`), then run `OLLAMA_HOST=127.0.0.1:11435 ollama rm qwen4:35b-a3b`. In PowerShell, run `$env:OLLAMA_HOST = '127.0.0.1:11435'` first, then `ollama rm qwen4:35b-a3b`. Earlier versions also downloaded `qwen3:8b`.
 
 <a name="troubleshooting"></a>
 <img src="docs/assets/readme/section-troubleshoot.svg" width="100%" alt="Troubleshooting: quick fixes" />
@@ -455,8 +477,9 @@ uv sync --locked --no-editable
 | `uv` or `ollama` not found | Open a **new** terminal window after installing them, then run `uv --version` and `ollama --version`. |
 | Windows says scripts are disabled | Run the scripts exactly as shown, with `powershell -ExecutionPolicy Bypass -File …`. |
 | "Ollama did not start" | Read `ollama.log` in your data folder. On Windows, also read `ollama.log.err`. |
-| "Model not found" | Run setup again. For `/deep`, run `scripts/install_fable.py` first. |
-| The first answer is slow | The model is loading into memory; later answers reuse it for 30 minutes. `/fast` is lighter. |
+| "Model not found" | Run setup again; it downloads `qwen4:35b-a3b`. If you set `ENVY_FAST_MODEL` or `ENVY_DEEP_MODEL`, pull that model yourself. |
+| "Ollama … is too old" | Qwen4 needs Ollama 0.40.21 or newer. Update Ollama, stop any older `ollama serve` still running on port 11435 (or restart your computer), then run setup again. |
+| The first answer is slow | The model is loading into memory; later answers reuse it for 30 minutes. `/fast` answers sooner because it skips thinking. |
 | A scanned PDF has no text | On macOS, run `xcode-select --install` and then setup again to build OCR. Windows and Linux read text PDFs only. |
 | Linux: "credential store is unavailable" | Start a Secret Service keyring (see the Linux section) or use `/court-auth`. |
 | macOS blocks a downloaded bundle | Verify `SHA256SUMS.txt`, then run `xattr -dr com.apple.quarantine <folder>`. |
@@ -523,7 +546,7 @@ The tests need no personal credentials or model downloads. Keep examples free of
 
 | Guide | What's inside |
 |---|---|
-| [Setup](docs/SETUP.md) | Installation details, Fable and hardware |
+| [Setup](docs/SETUP.md) | Installation details, models and hardware |
 | [Commands](docs/COMMANDS.md) | Every command, with notes |
 | [Research](docs/RESEARCH.md) | Researching people and checking evidence |
 | [Assistant instructions](docs/ASSISTANT_INSTRUCTIONS.md) | The default system prompt |

@@ -6,7 +6,7 @@
 flowchart LR
     U[Terminal input] --> C[Python chat controller]
     C --> O[Local Ollama API]
-    O --> M[Qwen fast / Fable deep]
+    O --> M["Qwen4 35B-A3B: fast = thinking off, deep = thinking on"]
     C --> L[Local SQLite document index]
     C --> S[Explicitly saved JSON chats]
     C --> W[Public web and court sources]
@@ -23,7 +23,7 @@ A conversation stays in memory until `/chat-save` or `/save`. Preferences and mo
 
 FTS5 ranks keyword matches from indexed pages/sections. No hosted embedding service is involved. Each indexed file has a content-derived ID and each source records retrieval time. A library result is an indexed snapshot; it is not a live view of a changing file. PDF page numbers are physical PDF positions, which may differ from printed page numbers.
 
-The chat controller streams responses and requests no hidden thinking output. It keeps the model warm for 30 minutes and preserves a 32K model context configuration. Older conversation/tool text is trimmed using a character budget, not an exact tokenizer; very large or token-dense messages can still exceed context. Sessions are not unlimited memory.
+The chat controller streams responses. Fast mode sends `think: false`; deep mode sends `think: true` and prints a `Thinking…` line instead of the reasoning, which stays in the chat history. If a deep-mode override model rejects thinking, ENVY retries once without it. Both modes use a 65,536-token context (`ENVY_NUM_CTX`) and, by default, the same model, so switching does not reload it. The model stays warm for 30 minutes. Under context pressure, older turns' reasoning is dropped before earlier tool extracts are abbreviated. Older conversation/tool text is trimmed using a character budget, not an exact tokenizer; very large or token-dense messages can still exceed context. Sessions are not unlimited memory.
 
 Public HTTP requests reject credentials in URLs and private/local DNS addresses, check redirects, and have download limits. These checks reduce accidental local-network access; this client is not a hardened proxy for adversarial networks, DNS rebinding, or untrusted multi-user hosting. Run it as a personal local application.
 

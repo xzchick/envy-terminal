@@ -116,6 +116,12 @@ def main():
         if ver != '0.1.0':
             raise AssertionError(f'Unexpected standalone version output: {ver}')
 
+        # Setup relies on --check-ollama failing when no new-enough Ollama answers.
+        dead_env = dict(env, ENVY_OLLAMA_URL='http://127.0.0.1:9')
+        proc = subprocess.run([str(exe), '--check-ollama'], cwd=clean_home, env=dead_env, capture_output=True, text=True, timeout=60)
+        if proc.returncode == 0 or 'No Ollama server answered' not in proc.stderr:
+            raise AssertionError(f'Standalone --check-ollama did not fail without Ollama: {proc.returncode} {proc.stderr}')
+
         export_path = clean_home / 'self-test-export.json'
         self_test_out = subprocess.check_output(
             [str(exe), '--self-test', str(export_path)],

@@ -10,13 +10,13 @@ ENVY Terminal supports macOS, Windows, and Linux:
 
 Install from the official sources:
 
-- [Ollama](https://ollama.com/download) for macOS, Windows, or Linux
+- [Ollama](https://ollama.com/download) 0.40.21 or newer, for macOS, Windows, or Linux
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) for managed Python and dependencies
 - Git and, on macOS for scanned-PDF OCR, Apple's Command Line Tools: `xcode-select --install`
 
 Open a new Terminal after installing these tools. `command -v ollama`, `command -v uv`, and `git --version` should work. No Homebrew or MacPorts assumption is built into the scripts.
 
-Memory planning is approximate, not a compatibility guarantee. Start with Qwen3 8B on a machine with 16 GB or more unified memory; document context and other apps increase usage. Fable Q8_0 has roughly 30 GB of weights and benefits from substantially more memory—64 GB or more is a practical starting point for this configuration. Check actual memory pressure. Large context, model version, and concurrent apps matter.
+Memory planning is approximate, not a compatibility guarantee. The default model, Qwen4 35B-A3B (`qwen4:35b-a3b`), is a download of about 37 GB, so keep about 40 GB of disk free. Plan on 48 GB or more of RAM or unified memory; 64 GB or more is comfortable. Both modes share one copy of the model. Document context and other apps increase usage, so check actual memory pressure. On a smaller machine, use a smaller model instead (see [Fast and deep mode](#fast-and-deep-mode)).
 
 ## Clone or download
 
@@ -34,32 +34,22 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 ```
 
-`setup.sh` creates `.venv` using locked dependencies and Python 3.12. It starts/reuses Ollama at `127.0.0.1:11435`, downloads `qwen3:8b` (~5.2 GB), and builds the OCR helper if the Swift compiler is available. It does not copy chats or credentials from an existing ENVY installation. The public project has a separate `ENVY Terminal` data folder and Keychain namespace.
+`setup.sh` creates `.venv` using locked dependencies and Python 3.12. It starts/reuses Ollama at `127.0.0.1:11435`, checks that this server is Ollama 0.40.21 or newer (`envy --check-ollama`), downloads `qwen4:35b-a3b` (~37 GB), and builds the OCR helper if the Swift compiler is available. It does not copy chats or credentials from an existing ENVY installation. The public project has a separate `ENVY Terminal` data folder and Keychain namespace.
 
 If Ollama is already running at that address, the script reuses it; make sure it is your intended local-only service. Environment variables in this launcher cannot change a service that was started elsewhere. The launcher starts its own service with `OLLAMA_NO_CLOUD=1` and a loopback-only host. See [Ollama's FAQ](https://docs.ollama.com/faq) for server configuration.
 
 For development against an already downloaded model, `ENVY_SKIP_PULL=1 sh scripts/setup.sh` skips the pull. If you use that option without the model installed, chat will report a missing model.
 
-## Add Fable
+## Fast and deep mode
 
-First read the [publisher's model card](https://huggingface.co/DavidAU/Qwen3.8-27B-TWIN-TURBO-Fable-Cold-Fusion-709-ULTRA-HERETIC-Uncensored-NM-DAU-NEO-MTP-GGUF), including upstream licensing and model limitations.
+Both modes use `qwen4:35b-a3b` by default. Read its [model card](https://huggingface.co/Qwen/Qwen4-35B-A3B) for license and limitations.
 
-```sh
-sh scripts/start.sh --serve-only
-uv run --no-editable python scripts/install_fable.py
-```
+- `/fast` sends `think: false`, so the answer starts right away.
+- `/deep` sends `think: true`. The model reasons first; ENVY shows a `Thinking…` line, not the reasoning.
 
-The installer asks before downloading. It pins a model revision, checks SHA-256, then imports it as `envy-fable`. The download is about 29.8 GB. Allow roughly 65 GB free because the Hugging Face cache and Ollama may both retain a copy. A cached verified file can be reused. No Hugging Face token is required or implicitly sent by this helper.
+Both modes use the same 65,536-token context (`ENVY_NUM_CTX`), so Ollama keeps one loaded copy when you switch. Each mode uses the model card's sampling settings for that mode. Ollama older than 0.40.21 cannot download this model, so setup stops with a message if the server is older.
 
-The import template includes `RENDERER qwen3.5` and `PARSER qwen3.5`, which the tested Ollama version needed for structured chat/tools. If your Ollama rejects those directives or does not support this model family, update Ollama from its official source. A successful download alone is not proof of working tool calls.
-
-In ENVY:
-
-```text
-/deep
-```
-
-Return to `/fast` for smaller, faster inference. A model switch can incur a load delay. Neither mode promises zero refusals or unlimited context.
+On a smaller machine, set `ENVY_FAST_MODEL` and `ENVY_DEEP_MODEL` to a smaller Ollama model, such as `qwen3:8b`. Run setup with `ENVY_SKIP_PULL=1` (or `-SkipModels` on Windows), then pull the model yourself with `OLLAMA_HOST=127.0.0.1:11435 ollama pull qwen3:8b`. If the deep-mode model cannot think, ENVY answers without thinking. Neither mode promises zero refusals or unlimited context.
 
 ## Launch and configure
 
@@ -70,7 +60,7 @@ export ENVY_OLLAMA_URL=http://127.0.0.1:11434
 uv run --locked --no-editable envy
 ```
 
-The Python client rejects non-loopback model endpoints. Optional variables are documented in `.env.example`; that file is not loaded automatically. Model overrides are `ENVY_FAST_MODEL` and `ENVY_DEEP_MODEL`. Visible mode labels describe the default models.
+The Python client rejects non-loopback model endpoints. Optional variables are documented in `.env.example`; that file is not loaded automatically. Model overrides are `ENVY_FAST_MODEL` and `ENVY_DEEP_MODEL`; both default to `qwen4:35b-a3b`. The mode label shows the model in use and whether thinking is on. `ENVY_NUM_CTX` sets the context size for both modes.
 
 ## Updates and removal
 

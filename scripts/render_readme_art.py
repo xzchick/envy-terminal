@@ -116,7 +116,7 @@ def hero():
     # Terminal window with commands typed in sequence
     tx, ty, tw, th = 712, 60, 520, 312
     lines = [
-        ('cmd', '/fast', 'mode  fast · qwen3:8b'),
+        ('cmd', '/fast', 'mode  fast · qwen4:35b-a3b · thinking off'),
         ('cmd', '/offline', 'local model and attached sources only'),
         ('cmd', '/library-add examples/project-juniper.txt', 'indexed 1 text section · fictional example'),
         ('cmd', '/library-find launch date', '[S1] project-juniper.txt · text section 1'),
@@ -230,7 +230,7 @@ def section(sid, title, kicker, ico, accent):
 
 
 FEATURES = [
-    ('bolt', 'Fast + Deep', 'Qwen3 8B for everyday answers,', 'optional Fable for long work.', '/fast  /deep', PINK),
+    ('bolt', 'Fast + Deep', 'Qwen4 35B-A3B in both modes:', 'quick answers, or think first.', '/fast  /deep', PINK),
     ('memory', 'Explicit memory', 'Saved chats and preferences,', 'only when you ask.', '/remember', LAVENDER),
     ('book', 'Local library', 'Index PDF, TXT, MD and CSV,', 'then search page by page.', '/library-find', CYAN),
     ('search', 'Cited research', 'Web search and page reads', 'with source IDs you can open.', '/search  /read', PINK),
@@ -286,7 +286,7 @@ def os_card(mark, name, a, facts):
 
 YES, NO = 'yes', 'no'
 MATRIX = [
-    ('Chat with fast and deep models', YES, YES, YES),
+    ('Chat in fast and deep mode', YES, YES, YES),
     ('Saved chats, memory and exports', YES, YES, YES),
     ('Library search: PDF, TXT, MD, CSV', YES, YES, YES),
     ('OCR for scanned PDFs', 'Apple Vision', NO, NO),
@@ -295,7 +295,7 @@ MATRIX = [
     ('Credential store', 'Keychain', 'Cred. Manager', 'Secret Service'),
     ('Owner-only data folder', '0700', 'NTFS ACL', '0700'),
     ('Setup and start launchers', '.sh', '.ps1', '.sh'),
-    ('Standalone bundle (draft)', 'arm64', 'x86_64', 'x86_64'),
+    ('Standalone bundle (v0.1.0)', 'arm64', 'x86_64', 'x86_64'),
     ('Tested in CI on every push', YES, YES, YES),
 ]
 
@@ -336,7 +336,7 @@ SECTIONS = [
     ('features', 'What It Does', 'LOCAL · CITED · PRIVATE', 'sparkle', 'pink'),
     ('compat', 'Works On', 'MACOS · WINDOWS · LINUX', 'grid', 'cyan'),
     ('install', 'Install', 'STEP BY STEP', 'download', 'pink'),
-    ('fable', 'Deep Mode', 'OPTIONAL FABLE MODEL', 'chip', 'lavender'),
+    ('deep', 'Deep Mode', 'QWEN4 · THINKING ON', 'chip', 'lavender'),
     ('commands', 'Command Guide', 'EVERY COMMAND', 'terminal', 'cyan'),
     ('data', 'Your Data', 'WHERE IT LIVES', 'lock', 'pink'),
     ('config', 'Configure', 'ENVIRONMENT VARIABLES', 'gear', 'lavender'),

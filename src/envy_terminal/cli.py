@@ -27,22 +27,98 @@ from rich.markdown import Markdown
 from . import features
 
 console = Console()
-MODEL = os.environ.get('ENVY_DEEP_MODEL', 'envy-fable')
+MODEL = features.DEEP_MODEL
 LOCAL_API = os.environ.get('ENVY_OLLAMA_URL', 'http://127.0.0.1:11435').rstrip('/')
 if urlparse(LOCAL_API).scheme != 'http' or urlparse(LOCAL_API).hostname not in ('127.0.0.1','localhost','::1'):
     raise ValueError('ENVY_OLLAMA_URL must point to a local HTTP Ollama service.')
 OCR_HELPER = Path(os.environ.get('ENVY_OCR', str(features.OCR_HELPER)))
-MODEL_OPTIONS = {'num_ctx':32768,'temperature':0.6,'top_p':0.95,'repeat_penalty':1.05}
+try:NUM_CTX = int(os.environ.get('ENVY_NUM_CTX') or 65536)
+except ValueError:NUM_CTX = 0
+if NUM_CTX < 4096:raise ValueError('ENVY_NUM_CTX must be a whole number of tokens, 4096 or more (default 65536).')
+# Both modes share num_ctx, so Ollama keeps one loaded copy when you switch /fast and /deep.
+# Sampling follows the Qwen4 model card: non-thinking settings for fast, thinking settings for deep.
+MODE_OPTIONS = {
+    'fast':{'num_ctx':NUM_CTX,'temperature':0.7,'top_p':0.8,'top_k':20,'min_p':0,'presence_penalty':1.5,'repeat_penalty':1.0},
+    'deep':{'num_ctx':NUM_CTX,'temperature':1.0,'top_p':0.95,'top_k':20,'min_p':0,'presence_penalty':0,'repeat_penalty':1.0},
+}
+# Roughly half the context at ~3 characters per token; the rest is left for thinking and the answer.
+HISTORY_CHARS = NUM_CTX*105000//65536
 KEEP_ALIVE = '30m'
+NO_THINK = set()  # models whose Ollama rejected think:true during this session
+NEED_OLLAMA = '.'.join(map(str,features.MIN_OLLAMA))
 
-def warm_model(model=MODEL):
+def warm_model(model=MODEL,mode='deep'):
     # Load while the user types; no conversation or external request is involved.
+    # The mode's options match its chat requests, so the first answer does not reload the model.
     try:
         with httpx.Client(timeout=180,trust_env=False) as client:
             client.post(LOCAL_API+'/api/chat',json={'model':model,'messages':[],
-                'stream':False,'think':False,'keep_alive':KEEP_ALIVE,'options':MODEL_OPTIONS}).raise_for_status()
+                'stream':False,'think':False,'keep_alive':KEEP_ALIVE,'options':MODE_OPTIONS[mode]}).raise_for_status()
     except httpx.HTTPError:
         pass  # A normal chat request reports any persistent service failure.
+
+def ollama_version(timeout=3):
+    """The version the Ollama server at LOCAL_API reports, or None if it does not answer."""
+    try:
+        with httpx.Client(timeout=timeout,trust_env=False) as client:
+            response=client.get(LOCAL_API+'/api/version');response.raise_for_status()
+            return str(response.json().get('version') or '')
+    except (httpx.HTTPError,ValueError,AttributeError):return None
+
+def too_old(version):
+    return (f'Ollama {version} at {LOCAL_API} is too old: {features.DEFAULT_MODEL} needs Ollama {NEED_OLLAMA} or newer. '
+            'Update Ollama from https://ollama.com/download, stop any older Ollama server still running there '
+            '(or restart your computer), then run setup again.')
+
+def check_ollama():
+    """`envy --check-ollama`: exit 0 only if the Ollama server is new enough for the default model."""
+    version=ollama_version()
+    if version is None:
+        print(f'No Ollama server answered at {LOCAL_API}. Start it, then run setup again.',file=sys.stderr);return 2
+    if not features.ollama_version_ok(version):
+        print(too_old(version),file=sys.stderr);return 1
+    print(f'Ollama {version} at {LOCAL_API}: OK ({features.DEFAULT_MODEL} needs {NEED_OLLAMA} or newer).');return 0
+
+def ollama_error(response):
+    try:return str(response.json().get('error') or response.text)
+    except (ValueError,AttributeError):return response.text
+
+def explain_error(status,error,model):
+    """Turn an Ollama error into a message that says what to do next."""
+    version=ollama_version(2)
+    old=bool(version) and not features.ollama_version_ok(version)
+    if status==404 and 'not found' in error.lower():
+        message=(f'Model {model} is not installed in the Ollama at {LOCAL_API}. Run setup again, or pull it yourself: '
+                 f'set OLLAMA_HOST={urlparse(LOCAL_API).netloc}, then run ollama pull {model}.')
+        return message+(' '+too_old(version) if old else '')
+    if old:return too_old(version)+' Ollama said: '+error
+    return f'Ollama returned HTTP {status}: {error}'
+
+class ThinkingUnsupported(RuntimeError):pass
+
+def stream_chat(payload):
+    """Send one /api/chat request and stream the answer. Returns (content, thinking, tool_calls)."""
+    content='';thinking='';calls=[]
+    with httpx.Client(timeout=httpx.Timeout(900,connect=10),trust_env=False) as client:
+        with client.stream('POST',LOCAL_API+'/api/chat',json=payload) as response:
+            if response.status_code!=200:
+                response.read();error=ollama_error(response)
+                if response.status_code==400 and payload.get('think') and 'thinking' in error.lower():raise ThinkingUnsupported(error)
+                raise RuntimeError(explain_error(response.status_code,error,payload['model']))
+            for line in response.iter_lines():
+                if not line:continue
+                item=json.loads(line)
+                if 'error' in item:raise RuntimeError(item['error'])
+                msg=item.get('message',{})
+                text=msg.get('content',''); content+=text
+                if msg.get('thinking'):
+                    # Show that the model is reasoning, not the reasoning itself.
+                    if not thinking and not content:console.print('Thinking…',style='dim')
+                    thinking+=msg['thinking']
+                calls.extend(msg.get('tool_calls',[]))
+                if text:console.print(text,end='',markup=False,highlight=False)
+    console.print()
+    return content,thinking,calls
 
 
 def user_path(value):
@@ -142,7 +218,7 @@ def fetch_public(url):
 class Research:
     def __init__(self,store=None):
         self.store=store or features.LocalStore()
-        self.mode=self.store.preferences.get('mode','fast')
+        self.mode=self.store.preferences.get('mode') if self.store.preferences.get('mode') in ('fast','deep') else 'fast'
         self.online=True
         self.sources={}
         self.messages=[{'role':'system','content':self.system_prompt()}]
@@ -302,38 +378,32 @@ class Research:
         self.messages.append({'role':'user','content':prompt})
         # Keep the complete session in memory; send the newest complete turns within context.
         start=1
-        while sum(len(json.dumps(m)) for m in self.messages[start:])>105000 and start<len(self.messages)-1:
+        while sum(len(json.dumps(m)) for m in self.messages[start:])>HISTORY_CHARS and start<len(self.messages)-1:
             start+=1
             while start<len(self.messages)-1 and self.messages[start].get('role')!='user':start+=1
         active=[self.messages[0]]+self.messages[start:]
+        turn=len(active)-1  # this turn's prompt; earlier messages are older turns
         if start>1: active[0]={'role':'system','content':self.system_prompt()+'\nOlder conversation is outside the current context; do not pretend to remember it. Sources remain available through read_source.'}
         for step in range(12):
-            if sum(len(json.dumps(m)) for m in active)>105000:
+            if sum(len(json.dumps(m)) for m in active)>HISTORY_CHARS:
                 active=[dict(m) for m in active]
+                for old in active[1:turn]:old.pop('thinking',None)  # older turns' reasoning goes first
                 for old in active[1:-2]:
+                    if sum(len(json.dumps(m)) for m in active)<=HISTORY_CHARS:break
                     if old.get('role')=='tool' and len(old.get('content',''))>2000:
                         old['content']=json.dumps({'note':'Earlier extract abbreviated to fit context; use read_source to retrieve evidence again.',
                                                   'available_source_ids':list(self.sources)})
-                    if sum(len(json.dumps(m)) for m in active)<=105000:break
-            payload={'model':features.FAST_MODEL if self.mode=='fast' else MODEL,'messages':active,'stream':True,'think':False,
-                     'keep_alive':KEEP_ALIVE,'options':MODEL_OPTIONS}
+            model=features.mode_model(self.mode)
+            payload={'model':model,'messages':active,'stream':True,'think':features.THINK[self.mode] and model not in NO_THINK,
+                     'keep_alive':KEEP_ALIVE,'options':MODE_OPTIONS[self.mode]}
             payload['tools']=(TOOLS if self.online else TOOLS[3:])+[tool('search_library','Search documents explicitly indexed by the user. Returns page text and source IDs; works offline.',{'query':{'type':'string'}},['query'])]
             if step==11: payload.pop('tools',None)
-            content=''; thinking=''; calls=[]
-            with httpx.Client(timeout=httpx.Timeout(900,connect=10),trust_env=False) as client:
-                with client.stream('POST',LOCAL_API+'/api/chat',json=payload) as response:
-                    if response.status_code!=200:
-                        response.read(); raise RuntimeError(response.text)
-                    for line in response.iter_lines():
-                        if not line:continue
-                        item=json.loads(line)
-                        if 'error' in item:raise RuntimeError(item['error'])
-                        msg=item.get('message',{})
-                        text=msg.get('content',''); content+=text
-                        thinking+=msg.get('thinking','')
-                        calls.extend(msg.get('tool_calls',[]))
-                        if text:console.print(text,end='',markup=False,highlight=False)
-            console.print()
+            try:content,thinking,calls=stream_chat(payload)
+            except ThinkingUnsupported:
+                # An override model without thinking support: retry once without it.
+                NO_THINK.add(model);payload['think']=False
+                console.print(f'{model} does not support thinking; answering without it.',style='dim',markup=False)
+                content,thinking,calls=stream_chat(payload)
             message={'role':'assistant','content':content}
             if thinking:message['thinking']=thinking
             if calls:message['tool_calls']=calls
@@ -376,6 +446,8 @@ def main(argv=None):
     if args==['--version']:
         print('0.1.0')
         return 0
+    if args==['--check-ollama']:
+        return check_ollama()
     if args==['--init-support-dir']:
         p=features.private_dir(features.default_support_dir())
         print(str(p))
@@ -404,9 +476,13 @@ def main(argv=None):
             finally:
                 store.db.close()
     app=Research(); prompt=PromptSession(history=InMemoryHistory())
-    threading.Thread(target=warm_model,args=(features.FAST_MODEL if app.mode=='fast' else MODEL,),daemon=True).start()
+    threading.Thread(target=warm_model,args=(features.mode_model(app.mode),app.mode),daemon=True).start()
     console.print('ENVY AI · Terminal',style='bold cyan')
-    console.print('Mode: '+('Fast · Qwen 8B' if app.mode=='fast' else 'Deep · Fable 27B'))
+    console.print('Mode: '+features.mode_label(app.mode))
+    version=ollama_version(2)  # a warning only; setup enforces the minimum
+    if version and not features.ollama_version_ok(version):
+        console.print(f'Warning: Ollama {version} at {LOCAL_API} is older than {NEED_OLLAMA}, which {features.DEFAULT_MODEL} needs. '
+                      'Update Ollama and restart its server.',style='yellow',markup=False)
     console.print('No model-provider token charges. Chat history stays in memory.\nOnline research is enabled; search services and websites can see requests.\nType /help for commands. /offline turns off web access.\n')
     while True:
         try:

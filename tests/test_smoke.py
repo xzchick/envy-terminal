@@ -99,6 +99,7 @@ class SmokeTests(unittest.TestCase):
                 out = io.StringIO()
                 with patch.object(cli, 'PromptSession', FakePromptSession), \
                      patch.object(cli, 'warm_model', lambda *a, **k: None), \
+                     patch.object(cli, 'ollama_version', lambda timeout=3: None), \
                      patch.object(cli, 'Research', side_effect=lambda s=None: orig_research(s or store)), \
                      contextlib.redirect_stdout(out):
                     cli.main()

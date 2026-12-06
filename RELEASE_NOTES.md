@@ -1,3 +1,14 @@
+## v0.2.0 (unreleased)
+
+Not released yet: these changes are on `main`, and the v0.1.0 bundles below do not include them.
+
+- `/fast` and `/deep` now both use Qwen4 35B-A3B (`qwen4:35b-a3b`, Apache-2.0). `/fast` turns thinking off. `/deep` turns it on and shows a `Thinking…` line instead of the reasoning.
+- Both modes share one 65,536-token context (`ENVY_NUM_CTX`), so switching modes doesn't reload the model. Each mode uses the model card's sampling settings.
+- Setup now checks that the Ollama server is 0.40.21 or newer (`envy --check-ollama`), then downloads `qwen4:35b-a3b`, about 37 GB, instead of `qwen3:8b`.
+- Plan on about 40 GB of free disk and 48 GB or more of memory (64 GB+ is comfortable). On a smaller machine, set `ENVY_FAST_MODEL` and `ENVY_DEEP_MODEL` to a smaller model, such as `qwen3:8b`, and pull it yourself.
+- Fable is retired: `scripts/install_fable.py`, its Modelfile and the Hugging Face Hub dev dependency are removed.
+- Clearer messages when the model is missing or Ollama is too old. ENVY also warns at startup if the server is older than 0.40.21.
+
 # ENVY Terminal v0.1.0 Release Notes (early release)
 
 ## Overview
