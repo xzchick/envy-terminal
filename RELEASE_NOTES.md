@@ -1,6 +1,6 @@
-## v0.2.0 (unreleased)
+# ENVY Terminal v0.2.0 (2026-12-05)
 
-Not released yet: these changes are on `main`, and the v0.1.0 bundles below do not include them.
+The release files, checksums and install steps are the same as in v0.1.0 below, with `v0.2.0` / `0.2.0` in the file names.
 
 - `/fast` and `/deep` now both use Qwen4 35B-A3B (`qwen4:35b-a3b`, Apache-2.0). `/fast` turns thinking off. `/deep` turns it on and shows a `Thinking…` line instead of the reasoning.
 - Both modes share one 65,536-token context (`ENVY_NUM_CTX`), so switching modes doesn't reload the model. Each mode uses the model card's sampling settings.

@@ -444,7 +444,7 @@ PDF tools can request additional pages from attached files even offline.
 def main(argv=None):
     args=list(sys.argv[1:] if argv is None else argv)
     if args==['--version']:
-        print('0.1.0')
+        print('0.2.0')
         return 0
     if args==['--check-ollama']:
         return check_ollama()

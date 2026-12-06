@@ -295,7 +295,7 @@ MATRIX = [
     ('Credential store', 'Keychain', 'Cred. Manager', 'Secret Service'),
     ('Owner-only data folder', '0700', 'NTFS ACL', '0700'),
     ('Setup and start launchers', '.sh', '.ps1', '.sh'),
-    ('Standalone bundle (v0.1.0)', 'arm64', 'x86_64', 'x86_64'),
+    ('Standalone bundle (v0.2.0)', 'arm64', 'x86_64', 'x86_64'),
     ('Tested in CI on every push', YES, YES, YES),
 ]
 
