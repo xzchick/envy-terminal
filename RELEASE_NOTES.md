@@ -1,4 +1,6 @@
-# Unreleased
+# ENVY Terminal v0.2.1 (2026-12-07)
+
+The release files, checksums and install steps are the same as in v0.1.0 below, with `v0.2.1` / `0.2.1` in the file names.
 
 - Long attached files are read to the end in `/fast`. When `/file` shows only the first part of a file, ENVY now tells the model how much is unread and where to continue, and every section includes a `next_offset`. Before this, `/fast` often answered from the first 24,000 characters and could say a file didn't mention something it did.
 - Asking for PDF pages from a text attachment now returns a clear error that points to `read_source`, instead of a PDF parsing error.

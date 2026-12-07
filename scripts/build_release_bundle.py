@@ -12,7 +12,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / 'dist'
 BUILD = ROOT / 'build'
-VERSION = '0.2.0'
+VERSION = '0.2.1'
 FORBIDDEN_SUFFIXES = ('.gguf', '.db', '.sqlite3', '.log', '.pot', '.restore')
 FORBIDDEN_NAMES = ('accounts.json', 'account-inventory.json', 'preferences.json', '.env')
 
