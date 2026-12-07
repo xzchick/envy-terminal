@@ -28,4 +28,23 @@ class ResearchTests(unittest.TestCase):
    self.assertEqual(len(app.read_document_pages(result['id'],1,20)),1)
    with self.assertRaises(ValueError):app.read_document_pages(result['id'],2,1)
    store.db.close()
+ def test_long_attachment_pages_with_next_offset(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   store=features.LocalStore(Path(tmp)/'data');p=Path(tmp)/'script.txt';p.write_text('x'*50000)
+   app=cli.Research(store);app.attach(str(p))
+   # The attach message says the file is only partly shown and where to continue.
+   self.assertIn('read_source with source_id S1 and offset 24000',app.messages[-1]['content'])
+   short=Path(tmp)/'short.txt';short.write_text('A fictional record for testing.');app.attach(str(short))
+   self.assertIn('cite this file as [S2]',app.messages[-1]['content'])
+   self.assertNotIn('rest is unread',app.messages[-1]['content'])
+   first=app.read_source('S1')
+   self.assertTrue(first['more_available']);self.assertEqual(first['next_offset'],24000)
+   second=app.read_source('S1',first['next_offset'])
+   self.assertEqual(second['next_offset'],48000)
+   last=app.read_source('S1',second['next_offset'])
+   self.assertFalse(last['more_available']);self.assertNotIn('next_offset',last);self.assertEqual(len(last['text']),2000)
+   # A text attachment has no PDF pages; the error points the model back to read_source.
+   error=app.call_tool('read_document_pages',{'source_id':'S1','start_page':2})
+   self.assertFalse(error['access_succeeded']);self.assertIn('next_offset',error['error'])
+   store.db.close()
 if __name__=='__main__':unittest.main()

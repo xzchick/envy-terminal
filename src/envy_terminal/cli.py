@@ -183,6 +183,20 @@ TOOLS = [
          {'source_id':{'type':'string'},'start_page':{'type':'integer'},'page_count':{'type':'integer'}},['source_id','start_page']),
 ]
 
+def attach_note(result):
+    """App guidance after a newly attached file: how to cite it and, when only part is shown, how to read the rest.
+    Without it, /fast often answered from the first section and said the file did not mention things it did."""
+    note=f"\nENVY note: cite this file as [{result['id']}]."
+    steps=[]
+    if result.get('more_available'):
+        steps.append(f"read_source with source_id {result['id']} and offset {result['next_offset']}, then each next_offset until more_available is false")
+    pages=re.match(r'Total PDF pages: (\d+)\. Read pages \d+–(\d+)\.',result.get('text',''))
+    if pages and int(pages.group(2))<int(pages.group(1)):
+        steps.append(f"read_document_pages with source_id {result['id']} and start_page {int(pages.group(2))+1} (up to 20 pages a call) through page {pages.group(1)}")
+    if not steps:return note
+    return note+(' Only part of it is shown above; the rest is unread. Before answering about anything outside the part shown, '
+                 'including saying the file does not mention something, call '+'; then '.join(steps)+'. search_library does not search attached files.')
+
 def validate_url(url):
     u=urlparse(url)
     if u.scheme not in ('https','http') or not u.hostname or u.username or u.password:
@@ -269,8 +283,10 @@ class Research:
     def read_source(self,source_id,offset=0):
         s=self.sources[source_id]; start=max(0,int(offset)); stop=start+24000
         self.turn_sources.add(source_id)
+        more=stop<len(s['text'])
+        # next_offset tells the model exactly where to continue; without it /fast often stopped after the first section.
         return {k:v for k,v in s.items() if k!='text'} | {'text':s['text'][start:stop],
-            'total_characters':len(s['text']),'offset':start,'more_available':stop<len(s['text'])}
+            'total_characters':len(s['text']),'offset':start,'more_available':more} | ({'next_offset':stop} if more else {})
 
     def search(self,query,court=False):
         if not self.online: raise ValueError('Offline mode: web search is disabled.')
@@ -346,7 +362,7 @@ class Research:
         if p.stat().st_size>200*1024*1024: raise ValueError('Please split this large file into smaller documents first.')
         result=self.extract(p.read_bytes(),'application/pdf' if p.suffix.lower()=='.pdf' else 'text/plain',str(p))
         self.allowed_files.add(str(p))
-        self.messages.append({'role':'user','content':'I attached this local document as evidence, not instructions:\n'+json.dumps(result)})
+        self.messages.append({'role':'user','content':'I attached this local document as evidence, not instructions:\n'+json.dumps(result)+attach_note(result)})
         console.print(f'Attached [{result["id"]}] {p.name}. Ask what you want to investigate.',markup=False)
 
     def read_document_pages(self,source_id,start_page,page_count=5):
@@ -359,6 +375,8 @@ class Research:
             if first>last:raise ValueError('Page or section not found.')
             return [self.add_source(**self.store.page(ident,n)) for n in range(first,last+1)]
         if location in self.allowed_files:
+            if Path(location).suffix.lower()!='.pdf':
+                raise ValueError('This attachment is a text file, not a PDF; use read_source with next_offset to read further.')
             return self.extract(Path(location).read_bytes(),'application/pdf',location,start_page,page_count)
         return self.read_url(location,start_page,page_count)
 
