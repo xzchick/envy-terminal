@@ -375,9 +375,11 @@ class Research:
             if first>last:raise ValueError('Page or section not found.')
             return [self.add_source(**self.store.page(ident,n)) for n in range(first,last+1)]
         if location in self.allowed_files:
-            if Path(location).suffix.lower()!='.pdf':
+            data=Path(location).read_bytes()
+            # Same test as attach/extract: a PDF saved without a .pdf name still has PDF pages.
+            if Path(location).suffix.lower()!='.pdf' and not data.startswith(b'%PDF'):
                 raise ValueError('This attachment is a text file, not a PDF; use read_source with next_offset to read further.')
-            return self.extract(Path(location).read_bytes(),'application/pdf',location,start_page,page_count)
+            return self.extract(data,'application/pdf',location,start_page,page_count)
         return self.read_url(location,start_page,page_count)
 
     def call_tool(self,name,args):
