@@ -113,7 +113,7 @@ def main():
                 raise AssertionError('Bundled start-envy.sh did not reject non-loopback ENVY_OLLAMA_URL')
 
         ver = subprocess.check_output([str(exe), '--version'], cwd=clean_home, env=env, text=True).strip()
-        if ver != '0.2.1':
+        if ver != '0.2.2':
             raise AssertionError(f'Unexpected standalone version output: {ver}')
 
         # Setup relies on --check-ollama failing when no new-enough Ollama answers.

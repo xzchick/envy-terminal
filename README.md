@@ -59,7 +59,7 @@ ENVY talks to a model running on **your own computer** through [Ollama](https://
 | Saved account tokens | macOS Keychain | Windows Credential Manager | Secret Service (GNOME Keyring, KWallet, KeePassXC) |
 | Owner-only data folder | `0700` / `0600` | NTFS ACL: you, SYSTEM, Administrators | `0700` / `0600` |
 | Launchers | `setup.sh`, `start.sh` | `setup.ps1`, `start.ps1` | `setup.sh`, `start.sh` |
-| Standalone bundle (v0.2.1) | Apple Silicon (arm64) | x86_64 | x86_64 |
+| Standalone bundle (v0.2.2) | Apple Silicon (arm64) | x86_64 | x86_64 |
 | Tested in CI on every push | ✅ | ✅ | ✅ |
 
 On Windows and Linux, text-based PDFs work normally. Pages with no text layer, such as scans, are reported as unreadable instead of being treated as blank.
@@ -221,14 +221,14 @@ ollama --version
 
 ### Prebuilt bundles
 
-The [v0.2.1 release](https://github.com/xzchick/envy-terminal/releases/latest) has standalone bundles that don't need Python or uv; you install only Ollama. Download them from **Releases**:
+The [v0.2.2 release](https://github.com/xzchick/envy-terminal/releases/latest) has standalone bundles that don't need Python or uv; you install only Ollama. Download them from **Releases**:
 
 | File | System |
 |---|---|
-| `envy-terminal-v0.2.1-macos-arm64.tar.gz` | macOS on Apple Silicon, including the OCR helper |
-| `envy-terminal-v0.2.1-windows-x86_64.zip` | Windows on 64-bit x86 |
-| `envy-terminal-v0.2.1-linux-x86_64.tar.gz` | Linux on 64-bit x86 |
-| `envy_terminal-0.2.1-py3-none-any.whl` | Any OS with Python 3.12+ (`pip` or `uv`) |
+| `envy-terminal-v0.2.2-macos-arm64.tar.gz` | macOS on Apple Silicon, including the OCR helper |
+| `envy-terminal-v0.2.2-windows-x86_64.zip` | Windows on 64-bit x86 |
+| `envy-terminal-v0.2.2-linux-x86_64.tar.gz` | Linux on 64-bit x86 |
+| `envy_terminal-0.2.2-py3-none-any.whl` | Any OS with Python 3.12+ (`pip` or `uv`) |
 | `sbom.cdx.json` | CycloneDX SBOM: every package inside the release |
 | `SHA256SUMS.txt` | Checksums for every file above |
 | `SHA256SUMS.txt.sigstore.json` | Sigstore signature for `SHA256SUMS.txt` |
@@ -255,8 +255,8 @@ cosign verify-blob \
 
 ```sh
 shasum -a 256 --ignore-missing -c SHA256SUMS.txt
-tar -xzf envy-terminal-v0.2.1-<os>-<arch>.tar.gz
-cd envy-terminal-v0.2.1-<os>-<arch>
+tar -xzf envy-terminal-v0.2.2-<os>-<arch>.tar.gz
+cd envy-terminal-v0.2.2-<os>-<arch>
 sh ./setup-envy.sh
 sh ./start-envy.sh
 ```
@@ -266,11 +266,11 @@ The bundle isn't notarized by Apple, so macOS may quarantine it. Check its check
 **Windows PowerShell**
 
 ```powershell
-$expected = (Select-String -Path .\SHA256SUMS.txt -Pattern 'envy-terminal-v0.2.1-windows-x86_64.zip').Line.Split(' ')[0]
-$actual = (Get-FileHash .\envy-terminal-v0.2.1-windows-x86_64.zip -Algorithm SHA256).Hash.ToLower()
+$expected = (Select-String -Path .\SHA256SUMS.txt -Pattern 'envy-terminal-v0.2.2-windows-x86_64.zip').Line.Split(' ')[0]
+$actual = (Get-FileHash .\envy-terminal-v0.2.2-windows-x86_64.zip -Algorithm SHA256).Hash.ToLower()
 if ($actual -ne $expected) { throw "SHA-256 mismatch: $actual != $expected" } else { "SHA-256 verified: $actual" }
-Expand-Archive .\envy-terminal-v0.2.1-windows-x86_64.zip -DestinationPath .
-cd .\envy-terminal-v0.2.1-windows-x86_64
+Expand-Archive .\envy-terminal-v0.2.2-windows-x86_64.zip -DestinationPath .
+cd .\envy-terminal-v0.2.2-windows-x86_64
 powershell -ExecutionPolicy Bypass -File .\setup-envy.ps1
 powershell -ExecutionPolicy Bypass -File .\start-envy.ps1
 ```

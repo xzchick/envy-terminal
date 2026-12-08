@@ -1,3 +1,9 @@
+# ENVY Terminal v0.2.2 (2026-12-08)
+
+The release files, checksums and install steps are the same as in v0.1.0 below, with `v0.2.2` / `0.2.2` in the file names.
+
+- A PDF attached with `/file` under a name that doesn't end in `.pdf` can be read page by page again. In v0.2.1, asking for its later pages failed with "This attachment is a text file". ENVY now treats an attachment as a PDF when its name ends in `.pdf` or its contents start with `%PDF`, the same test `/file` uses.
+
 # ENVY Terminal v0.2.1 (2026-12-07)
 
 The release files, checksums and install steps are the same as in v0.1.0 below, with `v0.2.1` / `0.2.1` in the file names.
