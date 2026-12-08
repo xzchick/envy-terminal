@@ -47,4 +47,16 @@ class ResearchTests(unittest.TestCase):
    error=app.call_tool('read_document_pages',{'source_id':'S1','start_page':2})
    self.assertFalse(error['access_succeeded']);self.assertIn('next_offset',error['error'])
    store.db.close()
+ def test_attached_pdf_without_pdf_name_reads_pages(self):
+  from pypdf import PdfWriter
+  with tempfile.TemporaryDirectory() as tmp:
+   writer=PdfWriter()
+   for _ in range(8):writer.add_blank_page(width=200,height=200)
+   p=Path(tmp)/'scan';writer.write(p)
+   store=features.LocalStore(Path(tmp)/'data');app=cli.Research(store);app.attach(str(p))
+   # The attach note points to read_document_pages, so that call must work for a PDF with no .pdf name.
+   self.assertIn('read_document_pages with source_id S1 and start_page 6',app.messages[-1]['content'])
+   pages=app.call_tool('read_document_pages',{'source_id':'S1','start_page':6})
+   self.assertNotIn('error',pages);self.assertTrue(pages['text'].startswith('Total PDF pages: 8. Read pages 6–8.'))
+   store.db.close()
 if __name__=='__main__':unittest.main()
